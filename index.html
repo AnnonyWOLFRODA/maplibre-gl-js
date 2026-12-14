@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Polar GeoJSON test</title>
+<style>body{margin:0}#map{width:512px;height:512px}</style>
+<div id="map"></div>
+<script type="module">
+const {Map} = await import('./dist/maplibre-gl.mjs');
+const data = await (await fetch('./cap.geojson')).json();
+const map = new Map({
+    container: 'map', center: [0,-85], zoom: 0.5, attributionControl: false,
+    style: {version:8, sources:{}, layers:[
+        {id:'bg',type:'background',paint:{'background-color':'#285477'}}
+    ]}
+});
+map.on('error', e => console.error(e.error));
+map.once('load', async () => {
+    map.setProjection({type:'globe'});
+    map.jumpTo({center:[0,-85],zoom:0.5});
+    const polar = new URLSearchParams(location.search).has('polar');
+    map.addSource('land', {type:'geojson', maxzoom:5,
+        data:polar ? {type:'FeatureCollection', features:[]} : data});
+    if (polar) await map.getSource('land').setPolarData(data);
+    map.addLayer({id:'fill',source:'land',type:'fill',paint:{
+        'fill-color':'#ccc','fill-opacity':0.8,'fill-antialias':false}});
+    map.addLayer({id:'outline',source:'land',type:'line',paint:{
+        'line-color':'#333','line-width':1}});
+});
+</script>
